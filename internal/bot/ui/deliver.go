@@ -63,6 +63,7 @@ func (u *UI) deliver(ctx context.Context, query *models.CallbackQuery, uid int64
 			return
 		}
 		u.sendDocument(ctx, chat, config, "wdtt-"+name+".json", u.text("caption_wdtt"))
+		u.offerVKPage(ctx, chat, name)
 
 	default:
 		u.edit(ctx, query, u.text("generating"), nil)
@@ -91,6 +92,35 @@ func (u *UI) deliver(ctx context.Context, query *models.CallbackQuery, uid int64
 	}
 
 	u.reply(ctx, chat, u.readyText(tag), u.mainMenu(uid))
+}
+
+// offerVKPage follows the WG-over-VK file with the iPhone's way in: the page
+// that always shows the current import link for the third-party iOS app. It
+// is served from the subscription cache under the user's token, so the token
+// is minted here if they never took the subscription, and the cache is filled
+// from what they already have -- nothing is provisioned for a page.
+func (u *UI) offerVKPage(ctx context.Context, chat int64, name string) {
+	token, err := u.store.SubscriptionToken(name)
+	if err != nil {
+		u.log.Warn("no VK page: minting the token failed", "user", name, "error", err)
+		return
+	}
+	page := u.cfg.Subscription.VKURL(token)
+	if page == "" {
+		return
+	}
+	if _, found, err := u.store.BundleCache(token); err == nil && !found {
+		bundle, err := u.svc.Bundle(ctx, name, false)
+		if err == nil {
+			err = u.store.SetBundleCache(token, bundle)
+		}
+		if err != nil {
+			u.log.Warn("no VK page: filling the cache failed", "user", name, "error", err)
+			return
+		}
+	}
+	u.reply(ctx, chat, u.text("wdtt_ios"),
+		withRows(nil, row(styled(urlButton(u.label("wdtt_ios"), page), stylePrimary))))
 }
 
 // readyText closes the delivery with what the method is and what to open it in.
