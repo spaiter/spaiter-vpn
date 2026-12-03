@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"slices"
+	"strings"
 )
 
 // Subscription is one row of the token registry.
@@ -172,6 +173,30 @@ func (s *Store) UpdateVKHashes(mutate func(VKHashes) error) error {
 		return err
 	}
 	return writeJSON(s.vkPath(), hashes, 0o644)
+}
+
+// OKVKHashes are the hashes whose last check passed, the most recently
+// checked first and the name as a tie-break. This is the order for a client
+// that keeps only one hash, which the iOS WG-over-VK app is: the freshest
+// confirmation is the best guess at a call that is still running.
+func (s *Store) OKVKHashes() ([]string, error) {
+	hashes, err := s.VKHashes()
+	if err != nil {
+		return nil, err
+	}
+	ok := make([]string, 0, len(hashes))
+	for hash, entry := range hashes {
+		if entry.Status == "ok" {
+			ok = append(ok, hash)
+		}
+	}
+	slices.SortFunc(ok, func(a, b string) int {
+		if c := strings.Compare(hashes[b].Checked, hashes[a].Checked); c != 0 {
+			return c
+		}
+		return strings.Compare(a, b)
+	})
+	return ok, nil
 }
 
 // LiveVKHashes are the hashes handed to clients, in a stable order so a bundle

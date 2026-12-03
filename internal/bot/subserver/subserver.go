@@ -25,6 +25,9 @@ import (
 // Store is the slice of the bot's state this server reads.
 type Store interface {
 	BundleCache(token string) ([]byte, bool, error)
+	// OKVKHashes are the VK call hashes whose last check passed, best first.
+	// The WG-over-VK page for iOS leads with them: that app keeps one hash.
+	OKVKHashes() ([]string, error)
 }
 
 // Server answers subscription polls.
@@ -64,6 +67,7 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", s.health)
 	mux.HandleFunc("/sub/", s.subscription)
+	mux.HandleFunc("/vk/", s.vkPage)
 	if s.iosBase != "" {
 		mux.HandleFunc("/ios/", s.iosPage)
 	}

@@ -19,7 +19,11 @@ type fakeStore struct {
 	bundles map[string][]byte
 	err     error
 	asked   []string
+	// ok is what OKVKHashes answers: the live hashes, best first.
+	ok []string
 }
+
+func (f *fakeStore) OKVKHashes() ([]string, error) { return f.ok, nil }
 
 func (f *fakeStore) BundleCache(token string) ([]byte, bool, error) {
 	f.asked = append(f.asked, token)

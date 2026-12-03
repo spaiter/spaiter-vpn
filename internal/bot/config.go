@@ -225,6 +225,17 @@ func (s Subscription) IOSURL(token string) string {
 	return base + "/ios/" + token
 }
 
+// VKURL is the page with the WG-over-VK import link for the iOS app, empty
+// when there is no https host to give it. It lives on the same token as the
+// subscription because it is rendered from the same cache.
+func (s Subscription) VKURL(token string) string {
+	base := s.IOSBase()
+	if base == "" {
+		return ""
+	}
+	return base + "/vk/" + token
+}
+
 // URLs are the two links to one subscription, empty where the host is unset.
 func (s Subscription) URLs(token string) (cf, direct string) {
 	if s.HostCF != "" {
@@ -492,6 +503,7 @@ func defaultUI() UI {
 			"getcfg":          "🔑 Мой конфиг",
 			"allsub":          "🔗 Все методы (авто-обновление)",
 			"ios":             "📱 Открыть на iPhone",
+			"wdtt_ios":        "📱 iPhone: ссылка для VK TURN Proxy",
 			"mystats":         "📊 Мой трафик",
 			"apk":             "📱 Android: Spaiter VPN",
 			"a:list":          "👥 Все юзеры",
@@ -683,6 +695,11 @@ func defaultUI() UI {
 				"(трафик как звонок ВК), выход — наш сервер.\n\n" +
 				"Открой файл в клиенте *нашего форка* (свежая версия) — " +
 				"ядро само поднимает VK-туннель, импортируется одной нодой.",
+			"wdtt_ios": "📱 *iPhone / iPad*: поставь *VK TURN Proxy* (через TestFlight) и открой " +
+				"страницу по кнопке ниже — на ней всегда свежая ссылка `wdtt://`, " +
+				"нажми там «Открыть в VK TURN Proxy» → Import.\n\n" +
+				"Звонки ВК на сервере периодически пересоздаются: если туннель перестал " +
+				"подключаться, открой страницу снова и импортируй заново.",
 			"caption_json": "🔑 *%s* — импортируй файл ниже в *%s* (конфиг). " +
 				"QR — для быстрого копирования.",
 			"caption_link": "🔑 *%s* — отсканируй QR в *Hiddify* (или скопируй ссылку):\n\n```\n%s\n```",
