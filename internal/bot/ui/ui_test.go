@@ -465,7 +465,7 @@ func TestEveryConfiguredMessageHasItsPlaceholders(t *testing.T) {
 		"srv_unavailable": 0, "srv_failed": 1, "srv_status": 1, "srv_generations": 1,
 		"web_link": 1, "web_unavailable": 0, "web_app_link": 0,
 		"srv_plan": 2, "srv_applying": 0, "srv_applied": 1, "srv_cancelled": 0,
-		"caption_awg": 0, "caption_warp": 0, "caption_wdtt": 0,
+		"caption_awg": 0, "caption_warp": 0, "caption_wdtt": 0, "wdtt_ios": 0,
 		"caption_json": 2, "caption_link": 2, "caption_apk": 1,
 		"subscription": 3, "vk_accepted": 0, "vk_already": 0,
 		"vk_try_again": 1, "vk_dead": 1, "vk_removed": 1, "vk_checked": 4,
