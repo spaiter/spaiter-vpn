@@ -32,8 +32,8 @@ type ClientBind struct {
 	reservedAccess      sync.RWMutex
 	reservedForEndpoint map[netip.AddrPort][3]uint8
 	connAccess          sync.Mutex
-	doneAccess          sync.Mutex  //H: guards closing and recreating done, which Close and Open race on
-	shutdown            bool        //H: under doneAccess; set by Shutdown, Open refuses after it
+	doneAccess          sync.Mutex               //H: guards closing and recreating done, which Close and Open race on
+	shutdown            bool                     //H: under doneAccess; set by Shutdown, Open refuses after it
 	conn                atomic.Pointer[wireConn] //H: read without the lock on the fast path
 	done                chan struct{}
 	isConnect           bool
@@ -121,7 +121,7 @@ func (c *ClientBind) connect() (*wireConn, error) {
 
 func (c *ClientBind) Open(port uint16) (fns []conn.ReceiveFunc, actualPort uint16, err error) {
 	c.doneAccess.Lock() //H
-	if c.shutdown {      //H: the endpoint is closing; do not come back to life on a stalled detour
+	if c.shutdown {     //H: the endpoint is closing; do not come back to life on a stalled detour
 		c.doneAccess.Unlock()
 		return nil, 0, net.ErrClosed
 	}

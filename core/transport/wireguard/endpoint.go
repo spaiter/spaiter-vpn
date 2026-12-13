@@ -354,8 +354,8 @@ func (e *Endpoint) Close() error {
 		e.egressPool.Close()
 		e.egressPool = nil
 	}
-	e.mtuProbe.stop()  //H
-	e.fallback.Close() //H
+	e.mtuProbe.stop()        //H
+	e.fallback.Close()       //H
 	if e.clientBind != nil { //H: before Down, see ClientBind.Shutdown
 		e.clientBind.Shutdown()
 	}
