@@ -198,6 +198,20 @@ and sizes is the stable form of this check; comparing addresses is not, as
 read-only data shifts by an alignment boundary whenever `modinfo` changes
 length.
 
+## 2026-12-13: pion/dtls 3.1.14 (deps digest refreshed)
+Trivy on the production image flagged `github.com/pion/dtls/v3` 3.1.5 with
+CVE-2026-135388 (DTLS handshake signature verification, fixed in 3.1.13) and
+CVE-2026-135389 (client authentication bypass, fixed in 3.1.14). The core
+links it indirectly through the WDTT/call transports. Moved: `pion/dtls/v3`
+3.1.5 -> 3.1.14 in `go.mod`, `core/go.mod` and `core/test/go.mod`, and
+3.1.4 -> 3.1.14 in `relay/go.mod`. Its one new transitive is
+`github.com/pion/transport/v5` 5.0.0 (indirect). `go get` only, no `go mod
+tidy`: a tidy of `core/` also dropped unrelated indirect lines, which is the
+casual tidy this file forbids. In `core/test/go.mod` MVS also lifted
+`quic-go` 0.59 -> 0.60 and `dunglas/httpsfv` 1.0.2 -> 1.1.0, matching what
+the root module already selects; nothing else in the root graph moved
+(`git diff go.mod` shows only the two dtls/transport lines).
+
 ## 2026-11-10: dependency refresh after govulncheck (deps digest refreshed)
 
 `govulncheck` in source mode, run with the production build tags from
