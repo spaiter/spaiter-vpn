@@ -45,6 +45,7 @@ type Endpoint struct {
 	networkPaused  bool
 	mtuProbe       *mtuProber    //H
 	fallback       *peerFallback //H
+	clientBind     *ClientBind   //H: nil for a listening (standard) bind
 }
 
 func NewEndpoint(options EndpointOptions) (*Endpoint, error) {
@@ -199,6 +200,7 @@ func (e *Endpoint) Start(postStart bool) error {
 			}
 		}
 		clientBind := NewClientBind(e.options.Context, e.options.Logger, e.options.Dialer, isConnect, connectAddr, reserved) //H
+		e.clientBind = clientBind                                                                                            //H
 		clientBind.onReconnect = e.pathChanged                                                                               //H: MTU discovery, fallback
 		bind = clientBind                                                                                                    //H
 	}
@@ -354,6 +356,9 @@ func (e *Endpoint) Close() error {
 	}
 	e.mtuProbe.stop()  //H
 	e.fallback.Close() //H
+	if e.clientBind != nil { //H: before Down, see ClientBind.Shutdown
+		e.clientBind.Shutdown()
+	}
 	e.stateAccess.Lock()
 	wgDevice := e.device.Swap(nil)
 	if wgDevice != nil {

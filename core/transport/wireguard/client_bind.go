@@ -32,6 +32,8 @@ type ClientBind struct {
 	reservedAccess      sync.RWMutex
 	reservedForEndpoint map[netip.AddrPort][3]uint8
 	connAccess          sync.Mutex
+	doneAccess          sync.Mutex  //H: guards closing and recreating done, which Close and Open race on
+	shutdown            bool        //H: under doneAccess; set by Shutdown, Open refuses after it
 	conn                atomic.Pointer[wireConn] //H: read without the lock on the fast path
 	done                chan struct{}
 	isConnect           bool
@@ -118,13 +120,20 @@ func (c *ClientBind) connect() (*wireConn, error) {
 }
 
 func (c *ClientBind) Open(port uint16) (fns []conn.ReceiveFunc, actualPort uint16, err error) {
+	c.doneAccess.Lock() //H
+	if c.shutdown {      //H: the endpoint is closing; do not come back to life on a stalled detour
+		c.doneAccess.Unlock()
+		return nil, 0, net.ErrClosed
+	}
 	select {
 	case <-c.ctx.Done(): // H: a bind whose context ended cannot be opened again
+		c.doneAccess.Unlock()
 		return nil, 0, c.ctx.Err()
 	case <-c.done:
 		c.done = make(chan struct{})
 	default:
 	}
+	c.doneAccess.Unlock() //H
 	c.bindCtx, c.bindDone = context.WithCancel(c.ctx)
 	return []conn.ReceiveFunc{c.receive}, 0, nil
 }
@@ -167,12 +176,25 @@ func (c *ClientBind) receive(packets [][]byte, sizes []int, eps []conn.Endpoint)
 	return
 }
 
+// Shutdown closes the bind for good: Open fails afterwards. The endpoint calls it before taking the
+// device down, because a send stuck on a stalled detour can hold the device's state lock (Up sends a
+// keepalive handshake under it) while Down waits for that lock; closing the connection first makes
+// the send fail and lets go. A plain Close is not enough, since Up's BindUpdate would Open again. //H
+func (c *ClientBind) Shutdown() error {
+	c.doneAccess.Lock()
+	c.shutdown = true
+	c.doneAccess.Unlock()
+	return c.Close()
+}
+
 func (c *ClientBind) Close() error {
+	c.doneAccess.Lock() //H
 	select {
 	case <-c.done:
 	default:
 		close(c.done)
 	}
+	c.doneAccess.Unlock() //H
 	if c.bindDone != nil {
 		c.bindDone()
 	}
