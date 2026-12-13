@@ -14,7 +14,12 @@
 # 2026-11-09 (Go 1.26 was never run in production; protocol/psiphon, which
 # died in init on 1.26, had been dropped). Go 1.27 brings the goroutineleak
 # profile, served through experimental.debug.listen like the other profiles.
-FROM golang:1.27-alpine AS builder
+# Pinned to the patch release since 2026-12-13: go.mod sets
+# `godebug tlsdemote256ecc=0`, which go1.27.3 and older reject as an unknown
+# setting, and a floating golang:1.27-alpine tag cached on a build machine can
+# be any 1.27.x. common/badtls links into crypto/tls; every linkname target was
+# compared between go1.27.3 and go1.27.5 and is unchanged.
+FROM golang:1.27.5-alpine AS builder
 ARG VERSION=dev
 WORKDIR /src
 

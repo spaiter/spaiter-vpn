@@ -198,6 +198,24 @@ and sizes is the stable form of this check; comparing addresses is not, as
 read-only data shifts by an alignment boundary whenever `modinfo` changes
 length.
 
+## 2026-12-13: Go 1.27.5 with `godebug tlsdemote256ecc=0` (deps digest refreshed)
+Go 1.27.5 reorders the classical key exchanges to P-384, P-521, X25519,
+P-256 and has clients send their single classical key share for the first
+one (`tlsdemote256ecc`). Since Go 1.24 `CurvePreferences` only filters, so
+`common/tlsspoof` (X25519, P-256, P-384) started emitting a P-384 share
+(`TestBuildFakeClientHello_NoPostQuantumKeyShare` failed), and every default
+crypto/tls client sent X25519MLKEM768 + P-384 instead of + X25519. `godebug
+tlsdemote256ecc=0` in `go.mod` and `core/go.mod` restores the 1.27.3
+behaviour binary-wide and for tests. go1.27.3 rejects the directive
+(`unknown godebug`), so `Dockerfile.core` now pins `golang:1.27.5-alpine`.
+
+`common/badtls` reaches into crypto/tls with `//go:linkname` and
+`-checklinkname=0`. All 55 standard-library linkname targets of this tree
+(core, internal, cmd, core/replace) were compared between the go1.27.3 and
+go1.27.5 sources: identical signatures; crypto/tls `conn.go` (Conn,
+halfConn) is unchanged; the http2 change is server-side trailer handling
+only. No dependency moved.
+
 ## 2026-12-13: pion/dtls 3.1.14 (deps digest refreshed)
 Trivy on the production image flagged `github.com/pion/dtls/v3` 3.1.5 with
 CVE-2026-135388 (DTLS handshake signature verification, fixed in 3.1.13) and

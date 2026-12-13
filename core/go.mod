@@ -4,7 +4,12 @@ go 1.27
 
 // MPTCP only where tcp_multi_path asks for it: Go 1.24+ listens on MPTCP by default, and the
 // Linux kernel let a remote root listen on IPv4 MPTCP.
-godebug multipathtcp=0
+godebug (
+	multipathtcp=0
+	// Go 1.27.5 demotes X25519/P-256 below P-384: keep the pre-1.27.5 key shares
+	// (X25519 first) so TLS ClientHellos do not change fingerprint. See core/PROVENANCE.md.
+	tlsdemote256ecc=0
+)
 
 require (
 	filippo.io/edwards25519 v1.2.0
