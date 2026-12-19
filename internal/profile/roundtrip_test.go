@@ -176,8 +176,8 @@ func TestGeneratedConfigShapeMatchesTheSpec(t *testing.T) {
 
 	// The sniff rule has to come before the reject rule: rejecting on
 	// `protocol` only works once something has identified the protocol.
-	if len(doc.Route.Rules) != 2 {
-		t.Fatalf("expected exactly 2 route rules, got %d", len(doc.Route.Rules))
+	if len(doc.Route.Rules) != 4 {
+		t.Fatalf("expected exactly 4 route rules, got %d", len(doc.Route.Rules))
 	}
 	if doc.Route.Rules[0]["action"] != "sniff" {
 		t.Errorf("first route rule is %v, want the sniff rule", doc.Route.Rules[0]["action"])
@@ -187,6 +187,14 @@ func TestGeneratedConfigShapeMatchesTheSpec(t *testing.T) {
 	}
 	if doc.Route.Rules[1]["xdp_block"] != true {
 		t.Error("the reject rule does not set xdp_block, so an offender is dropped but never banned")
+	}
+	// Users must not reach the server's loopback or LAN; a domain is resolved
+	// first so that one pointing at 127.0.0.1 is caught too.
+	if doc.Route.Rules[2]["action"] != "resolve" {
+		t.Errorf("third route rule is %v, want resolve", doc.Route.Rules[2]["action"])
+	}
+	if doc.Route.Rules[3]["action"] != "reject" || doc.Route.Rules[3]["ip_is_private"] != true {
+		t.Errorf("fourth route rule is %v, want reject of ip_is_private", doc.Route.Rules[3])
 	}
 }
 

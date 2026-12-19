@@ -132,8 +132,12 @@ func generate(spec Spec, prev *Secrets) (*Bundle, error) {
 }
 
 func routeOptions(spec Spec) *option.RouteOptions {
-	// Two rules, in this order and no other: sniff first so that the protocol
-	// is known, then reject what the sniffer identified. Note that route rules
+	// Sniff first so that the protocol is known, then reject what the sniffer
+	// identified. Then resolve and reject private destinations: the core runs
+	// with host networking, so without this a user reaches the server's
+	// loopback and its LAN (found 2026-12-19: a Shelly plug, the router, an
+	// *arr API key on 127.0.0.1). The resolve step makes the IP rule see where
+	// a domain points (localtest.me is 127.0.0.1). Note that route rules
 	// cannot be hot-applied — the clash API's applyConfig handles inbounds and
 	// endpoints only and ignores route.rules silently — so changing these
 	// needs a restart, not an apply.
@@ -165,6 +169,19 @@ func routeOptions(spec Spec) *option.RouteOptions {
 							BanDuration: badoption.Duration(spec.BanDuration),
 						},
 					},
+				},
+			},
+			{
+				Type: C.RuleTypeDefault,
+				DefaultOptions: option.DefaultRule{
+					RuleAction: option.RuleAction{Action: C.RuleActionTypeResolve},
+				},
+			},
+			{
+				Type: C.RuleTypeDefault,
+				DefaultOptions: option.DefaultRule{
+					RawDefaultRule: option.RawDefaultRule{IPIsPrivate: true},
+					RuleAction:     option.RuleAction{Action: C.RuleActionTypeReject},
 				},
 			},
 		},
