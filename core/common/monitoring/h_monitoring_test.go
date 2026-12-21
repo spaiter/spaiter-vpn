@@ -75,9 +75,10 @@ func (m *fakeOutboundManager) Outbound(tag string) (adapter.Outbound, bool) {
 
 type fakeEndpointManager struct {
 	adapter.EndpointManager
+	list []adapter.Endpoint
 }
 
-func (m *fakeEndpointManager) Endpoints() []adapter.Endpoint { return nil }
+func (m *fakeEndpointManager) Endpoints() []adapter.Endpoint { return m.list }
 
 type fakeCache struct {
 	adapter.CacheFile

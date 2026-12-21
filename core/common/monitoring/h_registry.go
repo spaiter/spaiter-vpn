@@ -52,7 +52,12 @@ func (m *OutboundMonitoring) buildRegistry(previous *monitoringRegistry) (*monit
 	for _, outbound := range m.outboundManager.Outbounds() {
 		add(outbound)
 	}
+	servers := make(map[string]struct{}) //H: see serverOnly
 	for _, endpoint := range m.endpointManager.Endpoints() {
+		if serverOnly(endpoint) { //H
+			servers[endpoint.Tag()] = struct{}{} //H
+			continue                             //H
+		} //H
 		add(endpoint)
 	}
 	for tag, state := range registry.outbounds {
@@ -78,6 +83,9 @@ func (m *OutboundMonitoring) buildRegistry(previous *monitoringRegistry) (*monit
 		for _, tag := range group.All() {
 			state, exists := registry.outbounds[tag]
 			if !exists {
+				if _, server := servers[tag]; server { //H: not monitored, see serverOnly
+					continue //H
+				} //H
 				return nil, errors.New("outbound monitoring: outbound not found: " + tag + " in group " + groupTag)
 			}
 			grp.outbounds[tag] = struct{}{}
@@ -85,6 +93,16 @@ func (m *OutboundMonitoring) buildRegistry(previous *monitoringRegistry) (*monit
 		}
 	}
 	return registry, nil
+}
+
+// serverOnly reports whether the endpoint only serves peers that connect to it (see
+// adapter.ServerEndpoint). A URL test through it cannot leave: its peers' allowed IPs are
+// their tunnel addresses, so the test either times out or finds no local IPv6 address, every
+// cycle, for every server endpoint. Such endpoints are left out of the registry altogether, so
+// no cycle, reload or group test reaches them, and the app is not shown a result for them. //H
+func serverOnly(endpoint adapter.Endpoint) bool {
+	server, ok := endpoint.(adapter.ServerEndpoint)
+	return ok && server.ServerOnly()
 }
 
 func (m *OutboundMonitoring) registryGroup(registry, previous *monitoringRegistry, tag string) *groupState {

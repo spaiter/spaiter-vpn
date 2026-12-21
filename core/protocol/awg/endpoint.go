@@ -54,6 +54,7 @@ type Endpoint struct {
 	deviceStarted atomic.Bool  //H
 	bindAccess    sync.Mutex   //H
 	peers         *domainPeers //H: see h_domain_peer.go
+	listenPort    uint16       //H: see h_server.go
 }
 
 func NewEndpoint(ctx context.Context, router adapter.Router, logger log.ContextLogger, tag string, options option.AwgEndpointOptions) (adapter.Endpoint, error) {
@@ -132,6 +133,7 @@ func NewEndpoint(ctx context.Context, router adapter.Router, logger log.ContextL
 		ctx:       ctx,
 		peers:     newDomainPeers(dial, domainPeers, len(options.Peers)), //H
 	}
+	ep.listenPort = options.ListenPort              //H
 	ep.peerUsers.Store(newPeerUsers(options.Peers)) //H
 
 	dev, err := awg.NewDevice(ctx, logger, dial, ipc, awg.DeviceOpts{

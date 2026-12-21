@@ -52,6 +52,7 @@ type Endpoint struct {
 	onDemand       bool
 	bindAccess     sync.Mutex
 	started        atomic.Bool
+	serverOnly     bool //H: see ServerOnly
 }
 
 func NewEndpoint(ctx context.Context, router adapter.Router, logger log.ContextLogger, tag string, options option.WireGuardEndpointOptions) (adapter.Endpoint, error) {
@@ -76,6 +77,9 @@ func NewEndpoint(ctx context.Context, router adapter.Router, logger log.ContextL
 	if options.Detour != "" && options.ListenPort != 0 {
 		return nil, E.New("`listen_port` is conflict with `detour`")
 	}
+	ep.serverOnly = options.ListenPort != 0 && !common.Any(options.Peers, func(it option.WireGuardPeer) bool { //H
+		return it.Address != "" //H
+	}) //H
 	// H: let the kernel fragment WireGuard's UDP, as official WireGuard does; with DF a packet
 	// larger than the path MTU (a tunnel inside another tunnel) is dropped
 	options.UDPFragmentDefault = true //H
@@ -195,6 +199,12 @@ func (w *Endpoint) InterfaceUpdated(ctx context.Context) {
 		return
 	}
 	go w.updateBind(ctx)
+}
+
+// ServerOnly implements adapter.ServerEndpoint: the endpoint listens on a port and none of its
+// peers has an address to reach out to. //H
+func (w *Endpoint) ServerOnly() bool {
+	return w.serverOnly
 }
 
 func (w *Endpoint) OnDemand() bool {
