@@ -198,6 +198,27 @@ and sizes is the stable form of this check; comparing addresses is not, as
 read-only data shifts by an alignment boundary whenever `modinfo` changes
 length.
 
+## 2026-12-21: x/net 0.64.0 (deps digest refreshed)
+Trivy on the production image flagged `golang.org/x/net` 0.62.0 with
+CVE-2026-97044 (HIGH, fixed in 0.64.0); the bot binary and the WDTT relay
+carry the same version. Moved: `x/net` 0.62.0 -> 0.64.0 in `go.mod`,
+`core/go.mod`, `core/test/go.mod` and `relay/go.mod`, by `go get` in each.
+x/net 0.64 requires `x/crypto` 0.60, `x/sys` 0.50, `x/term` 0.48 and `x/text`
+0.44, so those moved with it (`x/crypto` 0.58 -> 0.60, `x/sys` 0.49 -> 0.50,
+`x/term` 0.47 -> 0.48 in the root; in `core/` and `core/test` also `x/text`
+0.43 -> 0.44, `x/sync` 0.24 -> 0.25, `x/mod` 0.41 -> 0.42, `x/tools` 0.51 ->
+0.52, which the root already selected or now selects). The root module and
+`relay/` were tidied afterwards, which only dropped the superseded go.sum
+lines; `core/` and `core/test` were not, since a tidy there drops unrelated
+indirect requirements (see the 2026-12-13 pion/dtls entry). The earlier
+security pins (grpc 1.85, pion/dtls 3.1.14, chi 5.5, compress 1.20.4, ...)
+are untouched. x/net's `http2` changed in two places: server trailer
+handling and a new `getCCState` field (after `lazyt1`) in the wrapping
+`Transport`. `transport/v2rayhttp/force_close_go127.go` only calls
+`(*Transport).init` by linkname and reads the standard library's
+`net/http/internal/http2` layout, so neither touches it; the image built
+with `-checklinkname=0` and the production tags.
+
 ## 2026-12-13: Go 1.27.5 with `godebug tlsdemote256ecc=0` (deps digest refreshed)
 Go 1.27.5 reorders the classical key exchanges to P-384, P-521, X25519,
 P-256 and has clients send their single classical key share for the first
