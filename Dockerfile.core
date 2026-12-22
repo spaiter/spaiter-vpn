@@ -61,6 +61,8 @@ LABEL org.opencontainers.image.title="spaiter-vpn-core" \
       org.opencontainers.image.source="${SOURCE}" \
       org.opencontainers.image.revision="${REVISION}" \
       org.opencontainers.image.licenses="GPL-3.0-or-later"
-RUN apk add --no-cache bash tzdata ca-certificates nftables
+# Pull the security fixes the published base image does not carry yet (busybox
+# 1.38.0-r9 in alpine 3.25.1, CVE-2026-124747: trivy HIGH, 2026-12-21).
+RUN apk upgrade --no-cache && apk add --no-cache bash tzdata ca-certificates nftables
 COPY --from=builder /src/sing-box /usr/local/bin/sing-box
 ENTRYPOINT ["sing-box"]
