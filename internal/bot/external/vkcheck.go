@@ -21,6 +21,33 @@ type HashStatus struct {
 	Detail string
 }
 
+// fatalCodes are the VK error codes that say the call itself is unavailable,
+// as opposed to the check having been unlucky: 9005 is "anonymous calls are
+// disabled" and 960 is "call not found".
+var fatalCodes = []string{"error_code=9005", "error_code=960)", "error_code=960 ", "error_code=960,"}
+
+// classify promotes an "error" verdict whose detail carries a fatal VK code to
+// "dead", so everything downstream (the pool state, the bundle, the relogin
+// count) treats it as dead without knowing about error codes. Anything else --
+// network, timeout, 5xx, flood control -- stays as the helper reported it.
+func classify(h HashStatus) HashStatus {
+	if h.Status != "error" {
+		return h
+	}
+	d := h.Detail
+	if strings.HasSuffix(d, "error_code=960") {
+		h.Status = "dead"
+		return h
+	}
+	for _, code := range fatalCodes {
+		if strings.Contains(d, code) {
+			h.Status = "dead"
+			return h
+		}
+	}
+	return h
+}
+
 // Dead reports whether the link is gone for good as far as this check knows.
 func (h HashStatus) Dead() bool { return h.Status == "dead" }
 
@@ -108,7 +135,7 @@ func parseHashCheck(out []byte) map[string]HashStatus {
 		if len(parts) > 3 {
 			status.Detail = parts[3]
 		}
-		result[parts[1]] = status
+		result[parts[1]] = classify(status)
 	}
 	return result
 }

@@ -269,3 +269,31 @@ func countTempDirs(t *testing.T) int {
 	}
 	return n
 }
+
+// TestHashCheckClassifiesFatalErrors: an "error" carrying a fatal VK code means
+// the call is unavailable and is dead; transient failures are not.
+func TestHashCheckClassifiesFatalErrors(t *testing.T) {
+	for _, tc := range []struct {
+		name, line string
+		dead, live bool
+	}{
+		{"ok", "ok|TURN urls=2", false, true},
+		{"anonymous disabled", "error|VK returns error: Call requires auth: anonymous calls are disabled (error_code=9005)", true, false},
+		{"call not found", "error|VK returns error: call not found (error_code=960)", true, false},
+		{"call not found bare", "error|VK returns error: call not found error_code=960", true, false},
+		{"other vk code", "error|VK returns error: flood control (error_code=9)", false, false},
+		{"code 9600 is not 960", "error|VK returns error (error_code=9600)", false, false},
+		{"network", "network|dial tcp: i/o timeout", false, false},
+		{"5xx", "error|HTTP 503 from api.vk.com", false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := parseHashCheck([]byte("HASH_CHECK|h|" + tc.line + "\n"))["h"]
+			if got.Dead() != tc.dead {
+				t.Errorf("%+v: Dead = %v, want %v", got, got.Dead(), tc.dead)
+			}
+			if tc.live && !got.Conclusive() {
+				t.Errorf("%+v: want conclusive", got)
+			}
+		})
+	}
+}
