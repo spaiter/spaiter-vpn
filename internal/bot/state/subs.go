@@ -49,9 +49,9 @@ func (s *Store) UpdateSubscriptions(mutate func(Subscriptions) error) error {
 	if err := mutate(subs); err != nil {
 		return err
 	}
-	// 0644: the subscription server reads this, and it holds tokens rather
-	// than keys -- the secret is the URL the user already has.
-	return writeJSON(s.subsPath(), subs, 0o644)
+	// 0600: the subscription server is this same process, so nothing else
+	// needs to read the tokens.
+	return writeJSON(s.subsPath(), subs, 0o600)
 }
 
 // SubscriptionToken returns the user's stable token, creating one on first
@@ -75,7 +75,7 @@ func (s *Store) SubscriptionToken(uid string) (string, error) {
 		return "", err
 	}
 	subs[token] = Subscription{UID: uid, Created: Now()}
-	if err := writeJSON(s.subsPath(), subs, 0o644); err != nil {
+	if err := writeJSON(s.subsPath(), subs, 0o600); err != nil {
 		return "", err
 	}
 	return token, nil
@@ -111,7 +111,7 @@ func (s *Store) BundleCache(token string) ([]byte, bool, error) {
 
 // SetBundleCache stores a prebuilt bundle.
 func (s *Store) SetBundleCache(token string, bundle []byte) error {
-	return writeAtomic(s.bundlePath(token), bundle, 0o644)
+	return writeAtomic(s.bundlePath(token), bundle, 0o600)
 }
 
 func (s *Store) bundlePath(token string) string {
@@ -172,7 +172,7 @@ func (s *Store) UpdateVKHashes(mutate func(VKHashes) error) error {
 	if err := mutate(hashes); err != nil {
 		return err
 	}
-	return writeJSON(s.vkPath(), hashes, 0o644)
+	return writeJSON(s.vkPath(), hashes, 0o600)
 }
 
 // OKVKHashes are the hashes whose last check passed, the most recently

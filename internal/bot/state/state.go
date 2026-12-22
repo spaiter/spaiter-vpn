@@ -67,7 +67,7 @@ func (s *Store) Touch(name, content string) error {
 	if content == "" {
 		content = time.Now().UTC().Format(time.RFC3339)
 	}
-	return writeAtomic(path, []byte(content+"\n"), 0o644)
+	return writeAtomic(path, []byte(content+"\n"), 0o600)
 }
 
 // MarkerTime reports when a marker was last touched, and whether it exists.

@@ -48,7 +48,7 @@ func (s *Store) Register(u User) error {
 	}
 	u.LastSeen = Now()
 	users[key] = u
-	return writeJSON(s.Path("users.json"), users, 0o644)
+	return writeJSON(s.Path("users.json"), users, 0o600)
 }
 
 // Admins reads admins.json, a plain array of IDs.
@@ -91,7 +91,7 @@ func (s *Store) Deny(id int64) error {
 		return err
 	}
 	ids = slices.DeleteFunc(ids, func(v int64) bool { return v == id })
-	return writeJSON(s.Path("whitelist.json"), ids, 0o644)
+	return writeJSON(s.Path("whitelist.json"), ids, 0o600)
 }
 
 func (s *Store) appendID(file string, id int64) error {
@@ -103,7 +103,7 @@ func (s *Store) appendID(file string, id int64) error {
 		return nil
 	}
 	ids = append(ids, id)
-	return writeJSON(s.Path(file), ids, 0o644)
+	return writeJSON(s.Path(file), ids, 0o600)
 }
 
 // Pending is the approval queue: Telegram ID to the time it asked.
@@ -131,7 +131,7 @@ func (s *Store) AddPending(id int64) error {
 		return nil
 	}
 	pending[key] = Now()
-	return writeJSON(s.Path("pending.json"), pending, 0o644)
+	return writeJSON(s.Path("pending.json"), pending, 0o600)
 }
 
 // PopPending removes a request, whether it was approved or refused.
@@ -144,7 +144,7 @@ func (s *Store) PopPending(id int64) error {
 		return err
 	}
 	delete(pending, strconv.FormatInt(id, 10))
-	return writeJSON(s.Path("pending.json"), pending, 0o644)
+	return writeJSON(s.Path("pending.json"), pending, 0o600)
 }
 
 // APKCache remembers the Telegram file_id of an already-uploaded APK, keyed by
@@ -163,5 +163,5 @@ func (s *Store) APKCache() (APKCache, error) {
 
 // SetAPKCache records an upload.
 func (s *Store) SetAPKCache(c APKCache) error {
-	return writeJSON(s.Path("apk_cache.json"), c, 0o644)
+	return writeJSON(s.Path("apk_cache.json"), c, 0o600)
 }

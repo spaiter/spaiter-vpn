@@ -353,6 +353,27 @@ func TestWriteLeavesNoTemporaries(t *testing.T) {
 	}
 }
 
+func TestRewriteTightensExistingMode(t *testing.T) {
+	s := newStore(t)
+	path := s.Path("whitelist.json")
+	if err := os.WriteFile(path, []byte("[]"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(path, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeJSON(path, []int{1}, 0o600); err != nil {
+		t.Fatalf("writeJSON: %v", err)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := info.Mode().Perm(); got != 0o600 {
+		t.Errorf("rewritten file is %o, want 600", got)
+	}
+}
+
 func TestPermissionsSeparateKeysFromTokens(t *testing.T) {
 	s := newStore(t)
 	if err := s.SetPeer("u1", "awg-in", Peer{Priv: "secret"}); err != nil {
@@ -363,7 +384,7 @@ func TestPermissionsSeparateKeysFromTokens(t *testing.T) {
 	}
 	for path, want := range map[string]os.FileMode{
 		s.Path("awg", "u1.json"):    0o600, // a private key
-		s.Path("wdtt", "subs.json"): 0o644, // read by the subscription server
+		s.Path("wdtt", "subs.json"): 0o600, // tokens; the subscription server is this process
 	} {
 		info, err := os.Stat(path)
 		if err != nil {
